@@ -1,14 +1,13 @@
-FROM mcr.microsoft.com/devcontainers/base:ubuntu
+cat << 'EOF' > .devcontainer/Dockerfile
+FROM https://microsoft.com
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-RUN dpkg --add-architecture i386 \
-    && if [ -f /etc/apt/sources.list.d/ubuntu.sources ]; then \
-        sed -i '/^Components:/ { /multiverse/! s/$/ multiverse/; }' /etc/apt/sources.list.d/ubuntu.sources; \
-    elif [ -f /etc/apt/sources.list ]; then \
-        sed -i '/^deb / { /multiverse/! s/$/ multiverse/; }' /etc/apt/sources.list; \
-    fi \
-    && apt-get update \
+# Exclude docs, man pages, and non-English locales before installing packages
+RUN printf 'path-exclude=/usr/share/doc/*\npath-exclude=/usr/share/man/*\npath-exclude=/usr/share/locale/*\npath-include=/usr/share/locale/en*\n' \
+    > /etc/dpkg/dpkg.cfg.d/01_nodoc
+
+RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         ca-certificates \
         curl \
@@ -19,20 +18,19 @@ RUN dpkg --add-architecture i386 \
         ffmpeg \
         fonts-dejavu-core \
         libgl1-mesa-dri \
-        libgl1-mesa-dri:i386 \
         mesa-vulkan-drivers \
-        mesa-vulkan-drivers:i386 \
         novnc \
         pulseaudio \
         pulseaudio-utils \
         tigervnc-standalone-server \
         tigervnc-tools \
         xfce4 \
-        xfce4-goodies \
+        xfce4-terminal \
         wget \
-    && apt-get install -y --install-recommends steam-installer \
-    && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /opt/firefox \
-    && curl -fsSL "https://download.mozilla.org/?product=firefox-latest&os=linux64&lang=en-US" -o /tmp/firefox.tar.xz \
+    && curl -fsSL "https://mozilla.org" -o /tmp/firefox.tar.xz \
     && tar -xJf /tmp/firefox.tar.xz -C /opt/firefox --strip-components=1 \
-    && ln -sf /opt/firefox/firefox /usr/local/bin/firefox
+    && ln -sf /opt/firefox/firefox /usr/local/bin/firefox \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+EOF
