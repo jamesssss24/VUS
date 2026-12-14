@@ -9,7 +9,7 @@
     "--security-opt=seccomp=unconfined",
     "--security-opt=apparmor=unconfined"
   ],
-  "forwardPorts":,
+  "forwardPorts": [6080, 6082, 8080],
   "postStartCommand": "bash .devcontainer/start-desktop.sh",
   "portsAttributes": {
     "6080": {
