@@ -1,4 +1,4 @@
-FROM https://microsoft.com
+FROM mcr.microsoft.com/devcontainers/base:ubuntu-24.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -27,7 +27,7 @@ RUN apt-get update \
         xfce4-terminal \
         wget \
     && mkdir -p /opt/firefox \
-    && curl -fsSL "https://mozilla.org" -o /tmp/firefox.tar.xz \
+    && curl -fsSL "https://download.mozilla.org/?product=firefox-latest-ssl&os=linux64&lang=en-US" -o /tmp/firefox.tar.xz \
     && tar -xJf /tmp/firefox.tar.xz -C /opt/firefox --strip-components=1 \
     && ln -sf /opt/firefox/firefox /usr/local/bin/firefox \
     && apt-get clean \
