@@ -1,0 +1,12 @@
+# Installers and packages
+*.deb
+*.deb.*
+*.AppImage
+*.flatpak
+*.tar.gz
+*.zip
+*.iso
+
+# Logs and local transfer folders
+Logs/
+iPad-Transfers/
