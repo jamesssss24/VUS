@@ -1,7 +1,11 @@
 {
   "name": "VUS",
   "build": {
-    "dockerfile": "Dockerfile"
+    "dockerfile": "../Dockerfile",
+    "context": ".."
+  },
+  "containerEnv": {
+    "VUS_BLITZ_CLOUD": "false"
   },
   // Steam and GTK's glycin sandbox need namespace operations blocked by Docker's defaults.
   "runArgs": [

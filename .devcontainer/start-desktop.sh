@@ -6,6 +6,13 @@ if [[ -f /etc/os-release ]]; then
 fi
 
 workspace_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+novnc_port="${NOVNC_PORT:-6080}"
+
+if ! [[ "$novnc_port" =~ ^[0-9]+$ ]] \
+  || (( 10#$novnc_port < 1 || 10#$novnc_port > 65535 )); then
+  echo "NOVNC_PORT must be a port number between 1 and 65535; got: $novnc_port" >&2
+  exit 1
+fi
 
 case "${ID:-}" in
   ubuntu|debian)
@@ -175,9 +182,9 @@ if [[ "$compositor_configured" != true ]]; then
 fi
 
 if [[ -x /usr/share/novnc/utils/novnc_proxy ]]; then
-  if ! pgrep -f '[n]ovnc_proxy.*6080' >/dev/null; then
+  if ! pgrep -f "[n]ovnc_proxy.*--listen[[:space:]]${novnc_port}([[:space:]]|$)" >/dev/null; then
     nohup /usr/share/novnc/utils/novnc_proxy \
-      --listen 6080 \
+      --listen "$novnc_port" \
       --vnc localhost:5901 \
       > "$HOME/.novnc.log" 2>&1 &
   fi
@@ -249,7 +256,7 @@ EOF
 chmod +x "$HOME/.local/share/applications/vus-firefox.desktop"
 
 for attempt in {1..30}; do
-  if curl --fail --silent http://127.0.0.1:6080/vnc.html >/dev/null \
+  if curl --fail --silent "http://127.0.0.1:$novnc_port/vnc.html" >/dev/null \
     && vnc_backend_is_running; then
     exit 0
   fi
@@ -262,5 +269,5 @@ for log in "$vnc_dir"/*.log "$HOME/.novnc.log"; do
     tail -n 80 "$log" >&2
   fi
 done
-echo "The noVNC page or TigerVNC backend did not become ready" >&2
+echo "The noVNC page on port $novnc_port or TigerVNC backend did not become ready" >&2
 exit 1

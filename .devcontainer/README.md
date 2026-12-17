@@ -77,3 +77,7 @@ The desktop container starts a private file-transfer page on port `8080`. In VS 
 Uploads are saved in `~/iPad-Transfers`, or in `/mnt/device-storage/iPad-Transfers` when the optional host-storage mount above is configured. Configure that mount to use the capacity of a drive attached to the desktop host; the iPad itself cannot be mounted as extra desktop storage by this transfer page.
 
 The page uses VS Code's private forwarded-port access; do not change the port visibility to public. The iPad must be able to reach the VS Code forwarded address, and may need to sign in to the same VS Code account. This is a file transfer page, not an SMB share; it copies files to or from the desktop and does not make iPad storage available as a Steam library. Satisfactory must be installed to storage accessible to the desktop.
+
+## Blitz.cloud desktop
+
+The `blitz-cloud-hosting` branch builds the same Ubuntu desktop and exposes its noVNC page at `/vnc.html`. Blitz.cloud's `PORT` environment variable selects the noVNC listening port. Set `VNC_PASSWORD` as a secret in the app's environment before starting it; VNC authentication accepts at most 8 characters. The static VUS site files are not copied into the desktop image.
