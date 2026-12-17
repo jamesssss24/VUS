@@ -5,6 +5,12 @@ if [[ -f /etc/os-release ]]; then
   . /etc/os-release
 fi
 
+export HOME="${HOME:-/root}"
+export USER="${USER:-root}"
+export DISPLAY=:1
+export LIBGL_ALWAYS_SOFTWARE=1
+export XAUTHORITY="${XAUTHORITY:-$HOME/.Xauthority}"
+
 workspace_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 novnc_port="${NOVNC_PORT:-6080}"
 
@@ -120,6 +126,8 @@ fi
 
 vnc_dir="$HOME/.vnc"
 mkdir -p "$vnc_dir"
+mkdir -p "$(dirname "$XAUTHORITY")"
+touch "$XAUTHORITY"
 
 if [[ ! -s "$vnc_dir/passwd" ]]; then
   printf '%s' "${VNC_PASSWORD:-vscode}" | vncpasswd -f > "$vnc_dir/passwd"
@@ -136,15 +144,20 @@ chmod +x "$vnc_dir/xstartup"
 
 display_lock="/tmp/.X1-lock"
 display_socket="/tmp/.X11-unix/X1"
+run_root mkdir -p /tmp/.X11-unix
+run_root chmod 1777 /tmp/.X11-unix
+
 if [[ -f "$display_lock" ]]; then
-  lock_pid="$(tr -dc '0-9' < "$display_lock")"
-  if [[ -n "$lock_pid" ]] && ! kill -0 "$lock_pid" 2>/dev/null; then
+  lock_pid="$(tr -dc '0-9' < "$display_lock" || true)"
+  if [[ -z "$lock_pid" ]] || ! kill -0 "$lock_pid" 2>/dev/null; then
     rm -f "$display_lock" "$display_socket"
   fi
+elif [[ -S "$display_socket" ]] && ! pgrep -f '[X]tigervnc.*:1' >/dev/null; then
+  rm -f "$display_socket"
 fi
 
-if ! command -v tigervncserver >/dev/null 2>&1; then
-  echo "TigerVNC is not installed. Rebuild the dev container from the Ubuntu-based desktop image." >&2
+if ! command -v Xtigervnc >/dev/null 2>&1; then
+  echo "Xtigervnc is not installed. Rebuild the dev container from the Ubuntu-based desktop image." >&2
   exit 1
 fi
 
@@ -156,15 +169,49 @@ vnc_backend_is_running() {
   ' >/dev/null 2>&1
 }
 
+vnc_log="$vnc_dir/${HOSTNAME:-$(uname -n)}:1.log"
+vnc_geometry="${VNC_GEOMETRY:-1600x900}"
+vnc_depth="${VNC_DEPTH:-24}"
+
 if ! pgrep -f '[X]tigervnc.*:1' >/dev/null; then
-  tigervncserver :1 \
-    -geometry 1600x900 \
-    -depth 24 \
-    -localhost yes \
+  nohup Xtigervnc :1 \
+    -extension DRI3 \
+    -geometry "$vnc_geometry" \
+    -depth "$vnc_depth" \
+    -localhost \
     -rfbport 5901 \
     -SecurityTypes VncAuth \
-    -passwd "$vnc_dir/passwd" \
-    -xstartup "$vnc_dir/xstartup"
+    -rfbauth "$vnc_dir/passwd" \
+    > "$vnc_log" 2>&1 &
+  vnc_pid=$!
+
+  vnc_started=false
+  for attempt in {1..30}; do
+    if [[ -S "$display_socket" ]] && vnc_backend_is_running; then
+      vnc_started=true
+      break
+    fi
+    if ! kill -0 "$vnc_pid" 2>/dev/null; then
+      break
+    fi
+    sleep 1
+  done
+
+  if [[ "$vnc_started" != true ]]; then
+    if [[ -f "$vnc_log" ]]; then
+      printf '%s\n' "--- $vnc_log ---" >&2
+      tail -n 80 "$vnc_log" >&2
+    fi
+    echo "Xtigervnc did not start on display :1 (port 5901)" >&2
+    exit 1
+  fi
+
+  nohup env \
+    DISPLAY=:1 \
+    LIBGL_ALWAYS_SOFTWARE=1 \
+    XAUTHORITY="$XAUTHORITY" \
+    "$vnc_dir/xstartup" \
+    > "$vnc_dir/xstartup.log" 2>&1 &
 fi
 
 compositor_configured=false
@@ -185,7 +232,7 @@ if [[ -x /usr/share/novnc/utils/novnc_proxy ]]; then
   if ! pgrep -f "[n]ovnc_proxy.*--listen[[:space:]]${novnc_port}([[:space:]]|$)" >/dev/null; then
     nohup /usr/share/novnc/utils/novnc_proxy \
       --listen "$novnc_port" \
-      --vnc localhost:5901 \
+      --vnc 127.0.0.1:5901 \
       > "$HOME/.novnc.log" 2>&1 &
   fi
 else
