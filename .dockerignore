@@ -1,0 +1,11 @@
+.git
+.github
+.devcontainer
+.vscode
+.gitignore
+.env
+.env.*
+**/.git
+**/.env
+**/.env.*
+Dockerfile

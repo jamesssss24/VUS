@@ -1,0 +1,19 @@
+server {
+    listen ${PORT};
+    server_name _;
+    root /usr/share/nginx/html;
+    index index.html;
+    default_type text/html;
+
+    location = /logo {
+        default_type image/jpeg;
+    }
+
+    location = /nginx.conf.template {
+        return 404;
+    }
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}
